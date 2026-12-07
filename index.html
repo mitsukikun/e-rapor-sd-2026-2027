@@ -1649,5 +1649,110 @@ document.getElementById("btnShowPass").addEventListener("click",function(){
 checkServer();
 tryRestoreSession();
 </script>
+
+<!-- Tombol Download Beranimasi (dl-progress.js, 7 Des 2026) -->
+<script>
+/* ============================================================
+   Tombol Download Beranimasi (seperti di video Facebook)
+   "Download Button with Progress" — Code By Gaurav
+   ------------------------------------------------------------
+   CARA PAKAI: tempel file ini di halaman (satu <script> saja).
+   Otomatis aktif untuk SEMUA tombol/link yang tulisannya
+   mengandung "Unduh" / "Download", plus tombol apa pun yang
+   diberi atribut data-dl-progress.
+   Klik -> tombol mengecil jadi lingkaran, cincin progres
+   berputar terisi -> centang -> "done!" hijau -> kembali normal.
+   Animasi hanya hiasan: unduhan aslinya tetap jalan normal.
+   ============================================================ */
+(function () {
+  if (window.__dlProgressInstalled) return;
+  window.__dlProgressInstalled = true;
+
+  var ACCENT = "#ffffff"; // cincin putih: kelihatan di tombol biru, emas, maupun gelap
+  var DONE_COLOR = "#22c55e"; // hijau "done!"
+
+  var CSS = [
+    ".dl-anim{position:relative!important;overflow:hidden!important;white-space:nowrap!important;",
+    "transition:width .35s cubic-bezier(.4,0,.2,1),border-radius .35s cubic-bezier(.4,0,.2,1),color .3s!important}",
+    ".dl-anim.dl-running>*:not(.dl-ring){opacity:0!important}",
+    ".dl-anim.dl-running{border-radius:999px!important;font-size:0!important}",
+    ".dl-ring{position:absolute!important;inset:0!important;display:none!important;align-items:center!important;justify-content:center!important;pointer-events:none!important;opacity:1!important}",
+    ".dl-anim.dl-running .dl-ring{display:flex!important}",
+    ".dl-ring svg{transform:rotate(-90deg);display:block}",
+    ".dl-stop{position:absolute;width:30%;height:30%;background:currentColor;border-radius:2px}",
+    ".dl-done-label{color:" + DONE_COLOR + "!important;font-weight:700}"
+  ].join("\n");
+  var st = document.createElement("style");
+  st.textContent = CSS;
+  document.head.appendChild(st);
+
+  function findDlButton(el) {
+    var b = el && el.closest ? el.closest("button,a,[role='button']") : null;
+    if (!b) return null;
+    if (b.classList.contains("dl-running") || b.classList.contains("dl-done")) return null;
+    if (b.hasAttribute("data-dl-progress")) return b;
+    var t = (b.textContent || "").trim();
+    if (/unduh|download/i.test(t)) return b;
+    return null;
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = findDlButton(e.target);
+    if (!b) return;
+    var w = b.offsetWidth, h = b.offsetHeight;
+    if (w < 12 || h < 12) return;
+    var origHTML = b.innerHTML;
+
+    b.classList.add("dl-anim");
+    b.style.width = w + "px";
+    b.style.height = h + "px";
+    b.style.minWidth = "0";
+
+    var r = h / 2 - 5;
+    if (r < 4) r = 4;
+    var C = (2 * Math.PI * r).toFixed(1);
+    var ring = document.createElement("span");
+    ring.className = "dl-ring";
+    ring.innerHTML =
+      '<svg width="' + h + '" height="' + h + '" viewBox="0 0 ' + h + " " + h + '">' +
+      '<circle cx="' + h / 2 + '" cy="' + h / 2 + '" r="' + r + '" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4"/>' +
+      '<circle class="dl-ring-fg" cx="' + h / 2 + '" cy="' + h / 2 + '" r="' + r + '" fill="none" stroke="' + ACCENT + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + C + '" stroke-dashoffset="' + C + '"/>' +
+      "</svg>" +
+      '<span class="dl-stop"></span>';
+    b.appendChild(ring);
+
+    void b.offsetWidth; // paksa reflow supaya transisi jalan
+    b.classList.add("dl-running");
+    b.style.width = h + "px";
+
+    var fg = ring.querySelector(".dl-ring-fg");
+    var t0 = null, DUR = 1400;
+    function step(ts) {
+      if (!t0) t0 = ts;
+      var p = Math.min(1, (ts - t0) / DUR);
+      fg.style.strokeDashoffset = (C * (1 - p)).toFixed(1);
+      if (p < 1 && b.isConnected) requestAnimationFrame(step);
+      else finish();
+    }
+    requestAnimationFrame(step);
+
+    function finish() {
+      ring.remove();
+      b.classList.remove("dl-running");
+      b.classList.add("dl-done");
+      b.style.width = w + "px";
+      b.innerHTML = '<span class="dl-done-label">&#10003; done!</span>';
+      setTimeout(function () {
+        b.classList.remove("dl-done", "dl-anim");
+        b.innerHTML = origHTML;
+        b.style.width = "";
+        b.style.height = "";
+        b.style.minWidth = "";
+      }, 1300);
+    }
+  });
+})();
+
+</script>
 </body>
 </html>
